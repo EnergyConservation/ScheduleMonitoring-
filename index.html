@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mobile Live Schedule Board View</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --bg2: #0f2a59;
+      --card: rgba(255,255,255,0.94);
+      --glass: rgba(255,255,255,0.12);
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #dbe4ef;
+      --primary: #2563eb;
+      --primary2: #06b6d4;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 22px;
+      --shadow: 0 18px 42px rgba(2, 8, 23, 0.24);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(14, 165, 233, 0.34), transparent 36%),
+        radial-gradient(circle at top right, rgba(37, 99, 235, 0.32), transparent 30%),
+        linear-gradient(160deg, var(--bg), var(--bg2) 48%, #081225);
+      background-attachment: fixed;
+    }
+
+    .app {
+      width: min(100%, 960px);
+      margin: 0 auto;
+      padding: 14px 12px 88px;
+    }
+
+    .hero {
+      color: #fff;
+      padding: 20px;
+      border-radius: 28px;
+      background: linear-gradient(135deg, rgba(37,99,235,0.96), rgba(8,47,73,0.94));
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.18);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 210px;
+      height: 210px;
+      right: -80px;
+      top: -92px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+    }
+
+    .hero-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(24px, 8vw, 38px);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      position: relative;
+      z-index: 1;
+      margin: 8px 0 0;
+      color: rgba(255,255,255,0.86);
+      line-height: 1.45;
+      font-size: 14px;
+    }
+
+    .live-pill {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.22);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 6px rgba(34,197,94,0.16);
+    }
+
+    .clock-card {
+      position: relative;
+      z-index: 1;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 20px;
+      background: rgba(15,23,42,0.26);
+      border: 1px solid rgba(255,255,255,0.18);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .clock-time {
+      font-weight: 900;
+      font-size: clamp(28px, 11vw, 44px);
+      line-height: 1;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-date {
+      margin-top: 5px;
+      color: rgba(255,255,255,0.78);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .refresh-btn {
+      border: 0;
+      border-radius: 16px;
+      padding: 11px 14px;
+      color: #0f172a;
+      background: #fff;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 10px 22px rgba(2,8,23,0.16);
+    }
+
+    .refresh-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat {
+      border-radius: 20px;
+      padding: 14px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.55);
+      box-shadow: 0 12px 28px rgba(2,8,23,0.16);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .stat-value {
+      margin-top: 5px;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      margin: 0 -12px 12px;
+      padding: 10px 12px;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      background: rgba(7,17,31,0.74);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .filter-card {
+      padding: 12px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.92);
+      box-shadow: 0 14px 32px rgba(2,8,23,0.18);
+      border: 1px solid rgba(255,255,255,0.62);
+    }
+
+    .search {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 16px;
+      padding: 13px 14px;
+      font-size: 15px;
+      outline: none;
+      background: #fff;
+    }
+
+    .search:focus, select:focus, input[type="date"]:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
+
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    select, input[type="date"] {
+      min-width: 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 11px;
+      font-size: 13px;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-weight: 900;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .btn-primary { background: linear-gradient(135deg, var(--primary), #0ea5e9); color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+
+    .status-line {
+      margin: 12px 3px;
+      color: rgba(255,255,255,0.82);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .board-title {
+      color: #fff;
+      margin: 16px 4px 10px;
+    }
+
+    .board-title h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .board-title p {
+      margin: 4px 0 0;
+      color: rgba(255,255,255,0.74);
+      font-size: 13px;
+    }
+
+    .board-panel {
+      border-radius: 24px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 10px;
+      box-shadow: 0 14px 32px rgba(2,8,23,0.14);
+    }
+
+    .cards-scroll {
+      max-height: min(72vh, 760px);
+      overflow-y: auto;
+      padding-right: 5px;
+      scroll-behavior: smooth;
+    }
+
+    .cards-scroll::-webkit-scrollbar { width: 9px; }
+    .cards-scroll::-webkit-scrollbar-track { background: rgba(255,255,255,0.12); border-radius: 999px; }
+    .cards-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.48); border-radius: 999px; border: 2px solid rgba(7,17,31,0.2); }
+
+    .cards {
+      display: grid;
+      gap: 12px;
+    }
+
+    .page-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 2px 12px;
+    }
+
+    .page-controls.bottom {
+      padding: 12px 2px 2px;
+    }
+
+    .page-btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-weight: 900;
+      color: #0f172a;
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(2,8,23,0.14);
+    }
+
+    .page-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .page-status {
+      flex: 1;
+      text-align: center;
+      color: rgba(255,255,255,0.90);
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1.35;
+    }
+
+    .trip-card {
+      border-radius: 24px;
+      background: var(--card);
+      box-shadow: 0 18px 38px rgba(2,8,23,0.18);
+      border: 1px solid rgba(255,255,255,0.66);
+      overflow: hidden;
+    }
+
+    .trip-head {
+      padding: 14px 15px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(135deg, #f8fafc, #eef6ff);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tracking {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .office {
+      margin-top: 4px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 900;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .pill-ongoing { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .pill-completed { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+    .pill-cancelled { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .pill-other { background: #e0f2fe; color: #075985; border-color: #bae6fd; }
+    .priority-high { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+    .priority-medium { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .priority-low { background: #e5e7eb; color: #374151; border-color: #d1d5db; }
+
+    .trip-body { padding: 14px 15px 15px; }
+
+    .route {
+      padding: 12px;
+      border-radius: 18px;
+      background: #f8fafc;
+      border: 1px solid var(--line);
+      font-weight: 800;
+      line-height: 1.42;
+      color: #172554;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      margin-top: 11px;
+    }
+
+    .field {
+      padding: 10px;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 900;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field-value {
+      font-size: 14px;
+      line-height: 1.3;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .wide { grid-column: 1 / -1; }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 11px;
+    }
+
+    .empty {
+      padding: 28px 18px;
+      text-align: center;
+      color: #475569;
+      background: rgba(255,255,255,0.92);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      border: 1px dashed #cbd5e1;
+    }
+
+    .empty strong { display: block; font-size: 18px; color: #0f172a; margin-bottom: 6px; }
+
+    details.settings {
+      margin-top: 14px;
+      border-radius: 22px;
+      overflow: hidden;
+      background: rgba(255,255,255,0.92);
+      border: 1px solid rgba(255,255,255,0.64);
+      box-shadow: 0 14px 32px rgba(2,8,23,0.14);
+    }
+
+    details.settings summary {
+      padding: 14px;
+      cursor: pointer;
+      font-weight: 900;
+    }
+
+    .settings-body {
+      padding: 0 14px 14px;
+      display: grid;
+      gap: 9px;
+    }
+
+    .settings-body label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .settings-body input {
+      border: 1px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 11px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .bottom-note {
+      margin-top: 16px;
+      color: rgba(255,255,255,0.68);
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    @media (min-width: 700px) {
+      .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .trip-card { min-height: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <div class="hero-top">
+        <div>
+          <h1>Live Schedule Board</h1>
+          <p>Mobile view-only dashboard for current vehicle trips and assignments.</p>
+        </div>
+        <div class="live-pill"><span class="live-dot"></span> LIVE</div>
+      </div>
+      <div class="clock-card">
+        <div>
+          <div class="clock-time" id="clockTime">--:-- --</div>
+          <div class="clock-date" id="clockDate">Loading Philippine Standard Time...</div>
+        </div>
+        <button class="refresh-btn" id="refreshBtn" type="button">Refresh</button>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Schedule totals">
+      <div class="stat"><div class="stat-label">Visible</div><div class="stat-value" id="statVisible">0</div></div>
+      <div class="stat"><div class="stat-label">On-going</div><div class="stat-value" id="statOngoing">0</div></div>
+      <div class="stat"><div class="stat-label">Completed</div><div class="stat-value" id="statCompleted">0</div></div>
+      <div class="stat"><div class="stat-label">Cancelled</div><div class="stat-value" id="statCancelled">0</div></div>
+    </section>
+
+    <div class="toolbar">
+      <section class="filter-card" aria-label="Filters">
+        <input class="search" id="searchInput" type="search" placeholder="Search tracking, office, vehicle, driver, plate, route..." autocomplete="off" />
+        <div class="filters">
+          <select id="statusFilter">
+            <option value="all">All Status</option>
+            <option value="Ongoing">On-going</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+          <select id="priorityFilter">
+            <option value="all">All Priority</option>
+            <option value="Emergency">Emergency</option>
+            <option value="Field Operation">Field Operation</option>
+            <option value="Logistic">Logistic</option>
+            <option value="Routine">Routine</option>
+            <option value="Administrative Support">Administrative Support</option>
+          </select>
+          <input type="date" id="dateFrom" aria-label="Date from" />
+          <input type="date" id="dateTo" aria-label="Date to" />
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn-secondary" type="button" id="clearFiltersBtn">Clear</button>
+          <button class="btn btn-primary" type="button" id="applyFiltersBtn">Apply Filter</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="status-line" id="statusLine">Connecting to schedule board...</div>
+
+    <section class="board-title">
+      <h2>Schedule Cards</h2>
+      <p>View only. No approval, delete, or edit controls are included.</p>
+    </section>
+
+    <section class="board-panel" aria-label="Paginated schedule cards">
+      <div class="page-controls">
+        <button class="page-btn" type="button" id="prevPageBtn">Previous</button>
+        <span class="page-status" id="pageStatus">Showing 0 of 0</span>
+        <button class="page-btn" type="button" id="nextPageBtn">Next</button>
+      </div>
+      <div class="cards-scroll" id="cardsScroll">
+        <section class="cards" id="scheduleCards"></section>
+      </div>
+      <div class="page-controls bottom">
+        <button class="page-btn" type="button" id="prevPageBtnBottom">Previous</button>
+        <span class="page-status" id="pageStatusBottom">10 cards per page</span>
+        <button class="page-btn" type="button" id="nextPageBtnBottom">Next</button>
+      </div>
+    </section>
+
+    <details class="settings">
+      <summary>Backend Settings</summary>
+      <div class="settings-body">
+        <label>
+          Apps Script URL
+          <input type="url" id="backendUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </label>
+        <label>
+          Spreadsheet ID or URL
+          <input type="text" id="spreadsheetIdInput" placeholder="Google Sheet ID or full URL" />
+        </label>
+        <div class="filter-actions">
+          <button class="btn btn-secondary" type="button" id="resetSourceBtn">Defaults</button>
+          <button class="btn btn-primary" type="button" id="saveSourceBtn">Save Source</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="bottom-note">Mobile-only Live Schedule Board View • Read-only • Auto-refresh every 30 seconds</div>
+  </div>
+
+  <script>
+    const DEFAULT_BACKEND_URL = 'https://script.google.com/macros/s/AKfycbymrQAqS8C9c3hThcxd_NInG6WORc2xir1swI3QJR0PPUK2naU1trgHAEwJYK6EQqH-/exec';
+    const DEFAULT_SPREADSHEET_ID = '1U0pJaxiivpoDvINXvEmEvCJsSkGlE_XjsD8HpqynI9s';
+    const URL_KEY = 'lgu_mobile_schedule_backend_url';
+    const SHEET_KEY = 'lgu_mobile_schedule_spreadsheet_id';
+    const REFRESH_INTERVAL_MS = 30000;
+    const PAGE_SIZE = 10;
+
+    let allTrips = [];
+    let filteredTrips = [];
+    let currentPage = 1;
+    let refreshTimer = null;
+    let refreshInProgress = false;
+
+    function getBackendUrl() {
+      return localStorage.getItem(URL_KEY) || DEFAULT_BACKEND_URL;
+    }
+
+    function extractSpreadsheetId(value) {
+      const match = String(value || '').trim().match(/[-\w]{25,}/);
+      return match ? match[0] : '';
+    }
+
+    function getSpreadsheetId() {
+      return extractSpreadsheetId(localStorage.getItem(SHEET_KEY) || DEFAULT_SPREADSHEET_ID) || DEFAULT_SPREADSHEET_ID;
+    }
+
+    function clean(value) {
+      return String(value == null ? '' : value).replace(/[<>]/g, '').trim();
+    }
+
+    function escapeHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function parseDate(value) {
+      if (!value) return null;
+      if (value instanceof Date && !Number.isNaN(value.getTime())) return value;
+      const raw = String(value).trim();
+      if (!raw) return null;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return new Date(raw + 'T00:00:00+08:00');
+      const parsed = new Date(raw);
+      if (!Number.isNaN(parsed.getTime())) return parsed;
+      return null;
+    }
+
+    function dateKey(value) {
+      const date = parseDate(value);
+      if (!date) return '';
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).format(date);
+    }
+
+    function formatDate(value) {
+      const date = parseDate(value);
+      if (!date) return clean(value) || '-';
+      return new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric'
+      }).format(date);
+    }
+
+    function normalizeTimeText(value) {
+      const raw = clean(value).replace(/\s+/g, ' ');
+      if (!raw) return '';
+      if (/\bto\b/i.test(raw)) return raw.replace(/\s+to\s+/i, ' to ');
+
+      const twelve = raw.match(/^(\d{1,2})(?::(\d{2}))?\s*([AaPp]\.?[Mm]\.?)$/);
+      if (twelve) return raw.toUpperCase().replace(/\./g, '').replace(/\s+/g, ' ');
+
+      const twentyFour = raw.match(/^(\d{1,2}):(\d{2})$/);
+      if (twentyFour) {
+        const date = new Date();
+        date.setHours(Number(twentyFour[1]), Number(twentyFour[2]), 0, 0);
+        return new Intl.DateTimeFormat('en-PH', {
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        }).format(date);
+      }
+
+      const parsed = new Date(raw);
+      if (!Number.isNaN(parsed.getTime())) {
+        return new Intl.DateTimeFormat('en-PH', {
+          timeZone: 'Asia/Manila',
+          hour: 'numeric',
+          minute: '2-digit',
+          hour12: true
+        }).format(parsed);
+      }
+
+      return raw;
+    }
+
+    function formatTime(value) {
+      return normalizeTimeText(value) || '-';
+    }
+
+    function computeTripDay(requestDate, dateNeeded) {
+      const startKey = dateKey(requestDate);
+      const neededKey = dateKey(dateNeeded);
+      if (!neededKey) return '-';
+
+      const todayKey = dateKey(new Date());
+      if (neededKey === todayKey) return 'Today';
+
+      if (startKey) {
+        const start = new Date(startKey + 'T00:00:00+08:00').getTime();
+        const needed = new Date(neededKey + 'T00:00:00+08:00').getTime();
+        const diff = Math.round((needed - start) / 86400000);
+        if (diff === 0) return 'Same Day';
+        if (diff === 1) return 'Next Day';
+        if (diff > 1) return diff + ' Days After';
+        if (diff < 0) return Math.abs(diff) + ' Days Before';
+      }
+
+      const today = new Date(todayKey + 'T00:00:00+08:00').getTime();
+      const needed = new Date(neededKey + 'T00:00:00+08:00').getTime();
+      const todayDiff = Math.round((needed - today) / 86400000);
+      if (todayDiff === 1) return 'Tomorrow';
+      if (todayDiff === -1) return 'Yesterday';
+      if (todayDiff > 1) return 'Upcoming';
+      if (todayDiff < -1) return 'Past';
+      return '-';
+    }
+
+    function routeText(request) {
+      const from = clean(request && request.fromLocation);
+      const to = clean(request && request.toLocation);
+      const stops = String((request && request.tripStops) || '')
+        .split(/\n|,|\|/)
+        .map(clean)
+        .filter(Boolean);
+      const chain = [from, ...stops, to].filter(Boolean);
+      return chain.length ? chain.join(' → ') : clean(request && (request.destination || request.route)) || '-';
+    }
+
+    function normalizeStatus(status) {
+      const value = clean(status || 'Ongoing');
+      if (/on.?going/i.test(value)) return 'Ongoing';
+      if (/complete/i.test(value)) return 'Completed';
+      if (/cancel/i.test(value)) return 'Cancelled';
+      return value || 'Ongoing';
+    }
+
+    function statusDisplay(status) {
+      return normalizeStatus(status) === 'Ongoing' ? 'On-going' : normalizeStatus(status);
+    }
+
+    function statusClass(status) {
+      const value = normalizeStatus(status).toLowerCase();
+      if (value === 'ongoing') return 'pill-ongoing';
+      if (value === 'completed') return 'pill-completed';
+      if (value === 'cancelled') return 'pill-cancelled';
+      return 'pill-other';
+    }
+
+    function priorityClass(priority) {
+      const value = clean(priority).toLowerCase();
+      if (value === 'emergency') return 'priority-high';
+      if (value === 'field operation' || value === 'logistic') return 'priority-medium';
+      return 'priority-low';
+    }
+
+    function buildTripsFromTables(tables) {
+      const requests = Array.isArray(tables && tables['Requests']) ? tables['Requests'] : [];
+      const schedules = Array.isArray(tables && tables['Schedules']) ? tables['Schedules'] : [];
+      const vehicles = Array.isArray(tables && tables['Vehicles']) ? tables['Vehicles'] : [];
+      const requestById = new Map(requests.map(request => [clean(request.id), request]));
+      const vehicleById = new Map(vehicles.map(vehicle => [clean(vehicle.id), vehicle]));
+
+      return schedules.map(schedule => {
+        const request = requestById.get(clean(schedule.requestId)) || {};
+        const vehicle = vehicleById.get(clean(schedule.vehicleId)) || {};
+        const requestDate = request.requestDate || request.date || request.createdAt || schedule.createdAt || '';
+        const dateNeeded = request.dateNeeded || request.dateNeededKey || '';
+        const timeNeeded = request.timeNeededRange || (request.timeNeeded && request.timeNeededEnd ? formatTime(request.timeNeeded) + ' to ' + formatTime(request.timeNeededEnd) : request.timeNeeded || '');
+
+        return {
+          trackingNo: clean(request.trackingNumber || request.trackingNo || request['Tracking No.']) || '-',
+          date: requestDate,
+          time: request.requestTime || request.time || request.createdAt || '',
+          dateNeeded: dateNeeded,
+          timeNeeded: timeNeeded,
+          tripDay: request.tripDayStatus || computeTripDay(requestDate, dateNeeded),
+          office: clean(request.office || request.requestingOffice || request['Office']) || '-',
+          vehicle: clean(vehicle.name || request.manualVehicleName || schedule.vehicle || '') || '-',
+          plateNo: clean(vehicle.plateNo || request.manualPlateNo || schedule.plateNo || '') || '-',
+          driver: clean(schedule.driver || request.manualDriverName || '') || '-',
+          route: routeText(request),
+          priority: clean(request.priority || '') || '-',
+          status: normalizeStatus(schedule.status || request.status || 'Ongoing'),
+          searchText: '',
+          dateKey: dateKey(dateNeeded || requestDate)
+        };
+      }).sort((a, b) => {
+        const dateCompare = String(a.dateKey || '').localeCompare(String(b.dateKey || ''));
+        if (dateCompare !== 0) return dateCompare;
+        return String(a.timeNeeded || '').localeCompare(String(b.timeNeeded || ''));
+      }).map(trip => {
+        trip.searchText = Object.values(trip).join(' ').toLowerCase();
+        return trip;
+      });
+    }
+
+    async function fetchScheduleData(manual = false) {
+      if (refreshInProgress) return;
+      refreshInProgress = true;
+      const refreshBtn = document.getElementById('refreshBtn');
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = 'Loading...';
+      setStatus(manual ? 'Refreshing live schedule...' : 'Loading live schedule...');
+
+      try {
+        const response = await fetch(getBackendUrl(), {
+          method: 'POST',
+          mode: 'cors',
+          cache: 'no-store',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'getAllRecords', spreadsheetId: getSpreadsheetId() })
+        });
+
+        const raw = await response.text();
+        let result = {};
+        try { result = JSON.parse(raw); } catch (err) { throw new Error('Backend returned non-JSON response.'); }
+        if (!response.ok || result.ok === false) throw new Error(result.error || result.message || 'Unable to load schedule data.');
+
+        allTrips = buildTripsFromTables(result.tables || {});
+        applyFilters();
+        setStatus('Updated ' + new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' }) + ' • ' + allTrips.length + ' schedule record(s) loaded.');
+      } catch (err) {
+        setStatus('Unable to load live schedule: ' + (err.message || String(err)), true);
+        renderCards([]);
+      } finally {
+        refreshInProgress = false;
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = 'Refresh';
+      }
+    }
+
+    function applyFilters(resetPage = true) {
+      if (resetPage) currentPage = 1;
+      const query = clean(document.getElementById('searchInput').value).toLowerCase();
+      const status = document.getElementById('statusFilter').value;
+      const priority = document.getElementById('priorityFilter').value;
+      const from = document.getElementById('dateFrom').value;
+      const to = document.getElementById('dateTo').value;
+
+      filteredTrips = allTrips.filter(trip => {
+        if (query && !trip.searchText.includes(query)) return false;
+        if (status !== 'all' && normalizeStatus(trip.status) !== status) return false;
+        if (priority !== 'all' && trip.priority !== priority) return false;
+        if (from && trip.dateKey && trip.dateKey < from) return false;
+        if (to && trip.dateKey && trip.dateKey > to) return false;
+        return true;
+      });
+
+      renderCards(filteredTrips);
+      updateStats(filteredTrips);
+    }
+
+    function updateStats(trips) {
+      const counts = trips.reduce((acc, trip) => {
+        const status = normalizeStatus(trip.status);
+        acc[status] = (acc[status] || 0) + 1;
+        return acc;
+      }, {});
+      document.getElementById('statVisible').textContent = String(trips.length);
+      document.getElementById('statOngoing').textContent = String(counts.Ongoing || 0);
+      document.getElementById('statCompleted').textContent = String(counts.Completed || 0);
+      document.getElementById('statCancelled').textContent = String(counts.Cancelled || 0);
+    }
+
+    function renderCards(trips) {
+      const shell = document.getElementById('scheduleCards');
+      const scrollBox = document.getElementById('cardsScroll');
+      const total = Array.isArray(trips) ? trips.length : 0;
+      const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      updatePaginationControls(total, totalPages);
+
+      if (!total) {
+        shell.innerHTML = '<div class="empty"><strong>No schedule found</strong><span>Try clearing filters or refreshing the board.</span></div>';
+        updateStats([]);
+        return;
+      }
+
+      const startIndex = (currentPage - 1) * PAGE_SIZE;
+      const pageTrips = trips.slice(startIndex, startIndex + PAGE_SIZE);
+
+      shell.innerHTML = pageTrips.map(trip => `
+        <article class="trip-card">
+          <div class="trip-head">
+            <div>
+              <div class="tracking">${escapeHtml(trip.trackingNo)}</div>
+              <div class="office">${escapeHtml(trip.office)}</div>
+            </div>
+            <span class="pill ${statusClass(trip.status)}">${escapeHtml(statusDisplay(trip.status))}</span>
+          </div>
+          <div class="trip-body">
+            <div class="route">${escapeHtml(trip.route)}</div>
+            <div class="chips">
+              <span class="pill ${priorityClass(trip.priority)}">${escapeHtml(trip.priority)}</span>
+              <span class="pill pill-other">${escapeHtml(trip.tripDay)}</span>
+            </div>
+            <div class="grid">
+              ${fieldHtml('Date', formatDate(trip.date))}
+              ${fieldHtml('Time', formatTime(trip.time))}
+              ${fieldHtml('Date Needed', formatDate(trip.dateNeeded))}
+              ${fieldHtml('Time Needed', formatTime(trip.timeNeeded))}
+              ${fieldHtml('Vehicle', trip.vehicle)}
+              ${fieldHtml('Plate Number', trip.plateNo)}
+              ${fieldHtml('Driver', trip.driver)}
+              ${fieldHtml('Tracking No.', trip.trackingNo)}
+            </div>
+          </div>
+        </article>
+      `).join('');
+
+      if (scrollBox) scrollBox.scrollTop = 0;
+    }
+
+    function updatePaginationControls(total, totalPages) {
+      const startItem = total ? ((currentPage - 1) * PAGE_SIZE) + 1 : 0;
+      const endItem = total ? Math.min(currentPage * PAGE_SIZE, total) : 0;
+      const text = total
+        ? `Showing ${startItem}-${endItem} of ${total} - Page ${currentPage} of ${totalPages}`
+        : 'Showing 0 of 0';
+      const bottomText = total
+        ? `10 cards per page - ${startItem}-${endItem} of ${total}`
+        : '10 cards per page';
+
+      const statusEl = document.getElementById('pageStatus');
+      if (statusEl) statusEl.textContent = text;
+      const statusBottomEl = document.getElementById('pageStatusBottom');
+      if (statusBottomEl) statusBottomEl.textContent = bottomText;
+
+      const prevDisabled = currentPage <= 1 || total === 0;
+      const nextDisabled = currentPage >= totalPages || total === 0;
+      ['prevPageBtn', 'prevPageBtnBottom'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = prevDisabled;
+      });
+      ['nextPageBtn', 'nextPageBtnBottom'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = nextDisabled;
+      });
+    }
+
+    function changePage(direction) {
+      const totalPages = Math.max(1, Math.ceil(filteredTrips.length / PAGE_SIZE));
+      currentPage = Math.min(totalPages, Math.max(1, currentPage + direction));
+      renderCards(filteredTrips);
+      updateStats(filteredTrips);
+    }
+
+    function fieldHtml(label, value) {
+      return '<div class="field"><div class="field-label">' + escapeHtml(label) + '</div><div class="field-value">' + escapeHtml(value || '-') + '</div></div>';
+    }
+
+    function setStatus(message, isError = false) {
+      const line = document.getElementById('statusLine');
+      line.textContent = message;
+      line.style.color = isError ? '#fecaca' : 'rgba(255,255,255,0.82)';
+    }
+
+    function clearFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('statusFilter').value = 'all';
+      document.getElementById('priorityFilter').value = 'all';
+      document.getElementById('dateFrom').value = '';
+      document.getElementById('dateTo').value = '';
+      applyFilters();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clockTime').textContent = now.toLocaleTimeString('en-PH', {
+        timeZone: 'Asia/Manila',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      document.getElementById('clockDate').textContent = now.toLocaleDateString('en-PH', {
+        timeZone: 'Asia/Manila',
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    function loadSourceInputs() {
+      document.getElementById('backendUrlInput').value = getBackendUrl();
+      document.getElementById('spreadsheetIdInput').value = getSpreadsheetId();
+    }
+
+    function saveSourceSettings() {
+      const url = clean(document.getElementById('backendUrlInput').value);
+      const spreadsheetId = extractSpreadsheetId(document.getElementById('spreadsheetIdInput').value);
+
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
+        setStatus('Invalid Apps Script URL. It must start with https://script.google.com/macros/s/ and end with /exec.', true);
+        return;
+      }
+      if (!spreadsheetId) {
+        setStatus('Invalid Spreadsheet ID or Google Sheets URL.', true);
+        return;
+      }
+
+      localStorage.setItem(URL_KEY, url);
+      localStorage.setItem(SHEET_KEY, spreadsheetId);
+      setStatus('Backend source saved. Refreshing schedule board...');
+      fetchScheduleData(true);
+    }
+
+    function resetSourceSettings() {
+      localStorage.removeItem(URL_KEY);
+      localStorage.removeItem(SHEET_KEY);
+      loadSourceInputs();
+      setStatus('Default backend source restored. Refreshing schedule board...');
+      fetchScheduleData(true);
+    }
+
+    function startAutoRefresh() {
+      clearInterval(refreshTimer);
+      refreshTimer = setInterval(() => {
+        if (!document.hidden) fetchScheduleData(false);
+      }, REFRESH_INTERVAL_MS);
+    }
+
+    document.getElementById('refreshBtn').addEventListener('click', () => fetchScheduleData(true));
+    document.getElementById('applyFiltersBtn').addEventListener('click', applyFilters);
+    document.getElementById('clearFiltersBtn').addEventListener('click', clearFilters);
+    document.getElementById('searchInput').addEventListener('input', () => window.clearTimeout(window.__scheduleSearchTimer) || (window.__scheduleSearchTimer = window.setTimeout(applyFilters, 180)));
+    document.getElementById('statusFilter').addEventListener('change', applyFilters);
+    document.getElementById('priorityFilter').addEventListener('change', applyFilters);
+    document.getElementById('dateFrom').addEventListener('change', applyFilters);
+    document.getElementById('dateTo').addEventListener('change', applyFilters);
+    document.getElementById('saveSourceBtn').addEventListener('click', saveSourceSettings);
+    document.getElementById('resetSourceBtn').addEventListener('click', resetSourceSettings);
+    document.getElementById('prevPageBtn').addEventListener('click', () => changePage(-1));
+    document.getElementById('nextPageBtn').addEventListener('click', () => changePage(1));
+    document.getElementById('prevPageBtnBottom').addEventListener('click', () => changePage(-1));
+    document.getElementById('nextPageBtnBottom').addEventListener('click', () => changePage(1));
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    loadSourceInputs();
+    fetchScheduleData(false);
+    startAutoRefresh();
+  </script>
+</body>
+</html>
